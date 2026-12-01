@@ -21,6 +21,7 @@ const ROLE_LABELS = {
 
 const TOOL_LABELS = {
   get_available_courses: 'Dữ liệu Khóa học (Neon DB)',
+  get_my_enrolled_courses: 'Khóa học của tôi (Neon DB)',
   search_center_policy: 'Quy chế & GraphRAG',
   prepare_course_enrollment: 'Đề xuất Ghi danh (HITL)',
 };
@@ -93,6 +94,14 @@ export default function ChatWidget() {
       time: now,
     };
 
+    const history = messages
+      .filter((m) => m.id !== 'welcome' && !m.isBlocked)
+      .slice(-6)
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text,
+      }));
+
     setMessages((prev) => [...prev, userMsg]);
     if (!customText) {
       setInput('');
@@ -100,7 +109,7 @@ export default function ChatWidget() {
     setIsLoading(true);
 
     try {
-      const res = await sendChatMessage(textToSend);
+      const res = await sendChatMessage(textToSend, history);
       const payload = res?.data || {};
       const aiMsg = {
         id: nextId('a'),

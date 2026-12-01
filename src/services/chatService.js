@@ -2,10 +2,9 @@ import axios from 'axios';
 import apiClient from '../utils/api';
 
 /**
- * Gửi tin nhắn tới AI Gateway (/api/chat của Node.js Backend).
- * Cho phép override riêng VITE_CHAT_API_URL khi test local mà vẫn giữ các API khác trên Render.
+ * Gửi tin nhắn kèm lịch sử hội thoại gần nhất tới AI Gateway (/api/chat của Node.js Backend).
  */
-export async function sendChatMessage(message) {
+export async function sendChatMessage(message, history = []) {
   const customChatUrl = import.meta.env.VITE_CHAT_API_URL;
   const token = localStorage.getItem('token');
 
@@ -16,12 +15,12 @@ export async function sendChatMessage(message) {
     }
     const response = await axios.post(
       customChatUrl,
-      { message },
+      { message, history },
       { headers, timeout: 45000 }
     );
     return response.data;
   }
 
-  const response = await apiClient.post('/chat', { message }, { timeout: 45000 });
+  const response = await apiClient.post('/chat', { message, history }, { timeout: 45000 });
   return response.data;
 }
