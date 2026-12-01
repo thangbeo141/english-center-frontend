@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { sendChatMessage } from '../services/chatService';
+import { enrollmentService } from '../services/enrollmentService';
 import { getCurrentRole } from '../utils/auth';
 import './ChatWidget.css';
 
@@ -7,7 +9,7 @@ const QUICK_SUGGESTIONS = [
   'Học phí luyện thi IELTS 7.5+ là bao nhiêu?',
   'Nếu thi không đạt IELTS 7.5 có được học lại miễn phí không?',
   'Chính sách bảo lưu khóa học quy định như thế nào?',
-  'Khóa học nào phù hợp cho người đi làm?',
+  'Đăng ký giúp mình khóa IELTS mục tiêu 7.5+',
 ];
 
 const ROLE_LABELS = {
@@ -20,6 +22,7 @@ const ROLE_LABELS = {
 const TOOL_LABELS = {
   get_available_courses: 'Dữ liệu Khóa học (Neon DB)',
   search_center_policy: 'Quy chế & GraphRAG',
+  prepare_course_enrollment: 'Đề xuất Ghi danh (HITL)',
 };
 
 function renderFormattedText(text) {
@@ -45,8 +48,11 @@ function createInitialMessages() {
     {
       id: 'welcome',
       sender: 'ai',
-      text: 'Xin chào! Mình là **Trợ lý AI NextStep**. Bạn cần tư vấn khóa học, học phí hay tra cứu chính sách bảo lưu, hoàn phí, cam kết đầu ra?',
+      text: 'Xin chào! Mình là **Trợ lý AI NextStep**. Bạn cần tư vấn khóa học, tra cứu quy chế hay muốn mình hỗ trợ **đăng ký khóa học** trực tiếp?',
       toolsUsed: [],
+      pendingAction: null,
+      actionState: 'idle',
+      actionError: '',
       isBlocked: false,
       time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
     },
@@ -54,6 +60,7 @@ function createInitialMessages() {
 }
 
 export default function ChatWidget() {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState(createInitialMessages);
@@ -100,6 +107,9 @@ export default function ChatWidget() {
         sender: 'ai',
         text: payload.reply || 'Xin lỗi, hiện tại mình chưa thể phản hồi câu hỏi này.',
         toolsUsed: payload.toolsUsed || [],
+        pendingAction: payload.pendingAction || null,
+        actionState: 'idle',
+        actionError: '',
         isBlocked: Boolean(payload.isBlocked),
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
       };
@@ -115,6 +125,9 @@ export default function ChatWidget() {
           sender: 'ai',
           text: errText,
           toolsUsed: [],
+          pendingAction: null,
+          actionState: 'idle',
+          actionError: '',
           isBlocked: true,
           time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         },
@@ -122,6 +135,54 @@ export default function ChatWidget() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleConfirmEnrollment = async (msgId, action) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, actionState: 'submitting', actionError: '' } : m))
+    );
+
+    try {
+      await enrollmentService.enroll(action.course_id);
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === msgId ? { ...m, actionState: 'confirmed' } : m)),
+        {
+          id: nextId('a'),
+          sender: 'ai',
+          text: `🎉 Đăng ký thành công khóa học **${action.course_title}**! Bạn có thể kiểm tra ngay trong mục **Khóa học của tôi**.`,
+          toolsUsed: [],
+          pendingAction: null,
+          actionState: 'idle',
+          actionError: '',
+          isBlocked: false,
+          time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } catch (error) {
+      const errMsg = error.response?.data?.message || 'Không thể hoàn tất đăng ký khóa học.';
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId ? { ...m, actionState: 'error', actionError: errMsg } : m
+        )
+      );
+    }
+  };
+
+  const handleCancelEnrollment = (msgId, action) => {
+    setMessages((prev) => [
+      ...prev.map((m) => (m.id === msgId ? { ...m, actionState: 'cancelled' } : m)),
+      {
+        id: nextId('a'),
+        sender: 'ai',
+        text: `Đã hủy thao tác đăng ký khóa **${action.course_title}**. Bạn cần mình tư vấn thêm khóa nào khác không?`,
+        toolsUsed: [],
+        pendingAction: null,
+        actionState: 'idle',
+        actionError: '',
+        isBlocked: false,
+        time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
   };
 
   const handleSubmit = (e) => {
@@ -180,6 +241,79 @@ export default function ChatWidget() {
                   }`}
                 >
                   <div className="ns-chat-text">{renderFormattedText(msg.text)}</div>
+
+                  {msg.pendingAction?.type === 'enroll_course' && (
+                    <div className="ns-chat-action-card">
+                      <div className="ns-chat-action-title">Xác nhận ghi danh khóa học</div>
+                      <div className="ns-chat-action-meta">
+                        <strong>{msg.pendingAction.course_title}</strong>
+                        <span>Học phí: {msg.pendingAction.price}</span>
+                      </div>
+
+                      {msg.actionState === 'confirmed' ? (
+                        <div className="ns-chat-action-done">
+                          <span>✓ Đã xác nhận ghi danh</span>
+                          <button
+                            type="button"
+                            className="ns-chat-action-link"
+                            onClick={() => {
+                              setIsOpen(false);
+                              navigate('/my-courses');
+                            }}
+                          >
+                            Xem khóa học →
+                          </button>
+                        </div>
+                      ) : msg.actionState === 'cancelled' ? (
+                        <div className="ns-chat-action-cancelled">Đã hủy yêu cầu</div>
+                      ) : (
+                        <>
+                          {msg.actionError && (
+                            <p className="ns-chat-action-error">{msg.actionError}</p>
+                          )}
+                          <div className="ns-chat-action-buttons">
+                            <button
+                              type="button"
+                              className="ns-chat-btn-confirm"
+                              disabled={msg.actionState === 'submitting'}
+                              onClick={() => handleConfirmEnrollment(msg.id, msg.pendingAction)}
+                            >
+                              {msg.actionState === 'submitting' ? 'Đang xử lý...' : 'Xác nhận đăng ký'}
+                            </button>
+                            <button
+                              type="button"
+                              className="ns-chat-btn-cancel"
+                              disabled={msg.actionState === 'submitting'}
+                              onClick={() => handleCancelEnrollment(msg.id, msg.pendingAction)}
+                            >
+                              Hủy
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {msg.pendingAction?.type === 'login_required' && (
+                    <div className="ns-chat-action-card">
+                      <div className="ns-chat-action-title">Cần đăng nhập tài khoản Học viên</div>
+                      <div className="ns-chat-action-meta">
+                        <strong>{msg.pendingAction.course_title}</strong>
+                        <span>Học phí: {msg.pendingAction.price}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="ns-chat-btn-confirm"
+                        onClick={() => {
+                          setIsOpen(false);
+                          navigate('/login');
+                        }}
+                      >
+                        Đăng nhập để đăng ký →
+                      </button>
+                    </div>
+                  )}
+
                   {msg.sender === 'ai' && msg.toolsUsed?.length > 0 && (
                     <div className="ns-chat-tools">
                       {msg.toolsUsed.map((toolName) => (
@@ -229,7 +363,7 @@ export default function ChatWidget() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nhập câu hỏi về khóa học, học phí, quy chế..."
+              placeholder="Nhập câu hỏi hoặc yêu cầu đăng ký khóa học..."
               maxLength={500}
               disabled={isLoading}
             />

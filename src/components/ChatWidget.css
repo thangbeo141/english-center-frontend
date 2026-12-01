@@ -332,6 +332,119 @@
   cursor: not-allowed;
 }
 
+.ns-chat-action-card {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d5e2ee;
+  border-radius: 10px;
+  background: #f8fbfe;
+}
+
+.ns-chat-action-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #123253;
+  margin-bottom: 6px;
+}
+
+.ns-chat-action-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.ns-chat-action-meta strong {
+  font-size: 13px;
+  color: #123253;
+}
+
+.ns-chat-action-meta span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ef6b5f;
+}
+
+.ns-chat-action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.ns-chat-btn-confirm {
+  flex: 1;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #123253;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ns-chat-btn-confirm:hover:not(:disabled) {
+  background: #1d4975;
+}
+
+.ns-chat-btn-confirm:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ns-chat-btn-cancel {
+  padding: 8px 12px;
+  border: 1px solid #cbd9e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #52677d;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ns-chat-btn-cancel:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.ns-chat-action-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #227a60;
+}
+
+.ns-chat-action-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #123253;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ns-chat-action-cancelled {
+  font-size: 12px;
+  font-weight: 600;
+  color: #718096;
+}
+
+.ns-chat-action-error {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #c53030;
+}
+
 @media (max-width: 540px) {
   .ns-chat-root {
     right: 16px;
