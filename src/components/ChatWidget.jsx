@@ -164,6 +164,9 @@ export default function ChatWidget() {
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, aiMsg]);
+      if (showMemoryPanel && currentRole !== 'guest') {
+        loadMemoriesList();
+      }
     } catch (error) {
       const errText =
         error.response?.data?.message ||
