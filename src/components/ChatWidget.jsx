@@ -1,6 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sendChatMessage } from '../services/chatService';
+import {
+  sendChatMessage,
+  getMyMemories,
+  clearMyMemories,
+  deleteSingleMemory,
+} from '../services/chatService';
 import { enrollmentService } from '../services/enrollmentService';
 import { getCurrentRole } from '../utils/auth';
 import './ChatWidget.css';
@@ -66,10 +71,53 @@ export default function ChatWidget() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState(createInitialMessages);
   const [isLoading, setIsLoading] = useState(false);
+  const [showMemoryPanel, setShowMemoryPanel] = useState(false);
+  const [memories, setMemories] = useState([]);
+  const [loadingMemories, setLoadingMemories] = useState(false);
   const messagesEndRef = useRef(null);
   const msgSeqRef = useRef(1);
 
   const currentRole = getCurrentRole() || 'guest';
+
+  const loadMemoriesList = async () => {
+    if (currentRole === 'guest') return;
+    setLoadingMemories(true);
+    try {
+      const res = await getMyMemories();
+      setMemories(res?.data || []);
+    } catch {
+      setMemories([]);
+    } finally {
+      setLoadingMemories(false);
+    }
+  };
+
+  const handleToggleMemoryPanel = () => {
+    const nextOpen = !showMemoryPanel;
+    setShowMemoryPanel(nextOpen);
+    if (nextOpen) {
+      loadMemoriesList();
+    }
+  };
+
+  const handleClearMemories = async () => {
+    setLoadingMemories(true);
+    try {
+      await clearMyMemories();
+      setMemories([]);
+    } finally {
+      setLoadingMemories(false);
+    }
+  };
+
+  const handleDeleteOneMemory = async (memoryKey) => {
+    try {
+      await deleteSingleMemory(memoryKey);
+      setMemories((prev) => prev.filter((item) => item.key !== memoryKey));
+    } catch {
+      // Giữ nguyên UI nếu xóa thất bại
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -220,6 +268,17 @@ export default function ChatWidget() {
               </div>
             </div>
             <div className="ns-chat-header-actions">
+              {currentRole !== 'guest' && (
+                <button
+                  type="button"
+                  className={`ns-chat-icon-btn ${showMemoryPanel ? 'ns-chat-icon-btn-active' : ''}`}
+                  onClick={handleToggleMemoryPanel}
+                  title="Trí nhớ dài hạn của AI (Xem / Xóa)"
+                  aria-label="Trí nhớ dài hạn của AI"
+                >
+                  🧠
+                </button>
+              )}
               <button
                 type="button"
                 className="ns-chat-icon-btn"
@@ -240,6 +299,50 @@ export default function ChatWidget() {
               </button>
             </div>
           </header>
+
+          {showMemoryPanel && (
+            <div className="ns-chat-memory-panel">
+              <div className="ns-chat-memory-header">
+                <strong>Hồ sơ AI ghi nhớ về bạn (TTL 90 ngày)</strong>
+                {memories.length > 0 && (
+                  <button
+                    type="button"
+                    className="ns-chat-memory-clear"
+                    onClick={handleClearMemories}
+                    disabled={loadingMemories}
+                  >
+                    Xóa hết
+                  </button>
+                )}
+              </div>
+              {loadingMemories ? (
+                <p className="ns-chat-memory-empty">Đang tải dữ liệu trí nhớ...</p>
+              ) : memories.length === 0 ? (
+                <p className="ns-chat-memory-empty">
+                  Chưa có thông tin ghi nhớ nào. Hãy chia sẻ trình độ, mục tiêu hoặc lịch rảnh để AI nhớ cho những lần sau!
+                </p>
+              ) : (
+                <ul className="ns-chat-memory-list">
+                  {memories.map((mem) => (
+                    <li key={mem.key} className="ns-chat-memory-item">
+                      <div>
+                        <span>{mem.label}</span>
+                        <strong>{mem.value}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOneMemory(mem.key)}
+                        title="Quên thông tin này"
+                        aria-label={`Xóa ${mem.label}`}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div className="ns-chat-body">
             {messages.map((msg) => (
