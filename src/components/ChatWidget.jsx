@@ -24,13 +24,6 @@ const ROLE_LABELS = {
   admin: 'Quản trị viên',
 };
 
-const TOOL_LABELS = {
-  get_available_courses: 'Dữ liệu Khóa học (Neon DB)',
-  get_my_enrolled_courses: 'Khóa học của tôi (Neon DB)',
-  search_center_policy: 'Quy chế & GraphRAG',
-  prepare_course_enrollment: 'Đề xuất Ghi danh (HITL)',
-};
-
 function renderFormattedText(text) {
   if (!text) return null;
   return text.split('\n').map((line, lineIdx) => {
@@ -426,15 +419,6 @@ export default function ChatWidget() {
                     </div>
                   )}
 
-                  {msg.sender === 'ai' && msg.toolsUsed?.length > 0 && (
-                    <div className="ns-chat-tools">
-                      {msg.toolsUsed.map((toolName) => (
-                        <span key={toolName} className="ns-chat-tool-badge">
-                          {TOOL_LABELS[toolName] || toolName}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                   <span className="ns-chat-time">{msg.time}</span>
                 </div>
               </div>
