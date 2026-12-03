@@ -1,10 +1,16 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
 import ChatWidget from './ChatWidget';
+import { warmupAiServices } from '../services/chatService';
 import nextStepBanner from '../assets/Home/69b85c99-8690-4722-a8cf-2fc981a019a6.jpg';
 import './Layout.css';
 
 export default function Layout() {
+  useEffect(() => {
+    warmupAiServices();
+  }, []);
+
   return (
     <div>
       <Navbar />

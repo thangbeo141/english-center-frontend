@@ -68,3 +68,16 @@ export async function deleteSingleMemory(memoryKey) {
   });
   return response.data;
 }
+
+export async function warmupAiServices() {
+  try {
+    const customUrl = getChatUrl('/warmup');
+    if (customUrl) {
+      await axios.get(customUrl, { timeout: 8000 });
+      return;
+    }
+    await apiClient.get('/chat/warmup', { timeout: 8000 });
+  } catch {
+    // Silent background warmup — không hiển thị lỗi cho người dùng
+  }
+}
