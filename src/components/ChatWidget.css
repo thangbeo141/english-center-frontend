@@ -377,7 +377,7 @@
   padding: 8px 10px;
   border: 0;
   border-radius: 8px;
-  background: #123253;
+  background: #ef6b5f;
   color: #fff;
   font-family: inherit;
   font-size: 12px;
@@ -386,7 +386,7 @@
 }
 
 .ns-chat-btn-confirm:hover:not(:disabled) {
-  background: #1d4975;
+  background: #d95750;
 }
 
 .ns-chat-btn-confirm:disabled {

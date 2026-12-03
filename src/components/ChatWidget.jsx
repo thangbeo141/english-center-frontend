@@ -349,7 +349,7 @@ export default function ChatWidget() {
 
                   {msg.pendingAction?.type === 'enroll_course' && (
                     <div className="ns-chat-action-card">
-                      <div className="ns-chat-action-title">Xác nhận ghi danh khóa học</div>
+                      <div className="ns-chat-action-title">Đăng ký nhanh khóa học</div>
                       <div className="ns-chat-action-meta">
                         <strong>{msg.pendingAction.course_title}</strong>
                         <span>Học phí: {msg.pendingAction.price}</span>
@@ -370,7 +370,7 @@ export default function ChatWidget() {
                           </button>
                         </div>
                       ) : msg.actionState === 'cancelled' ? (
-                        <div className="ns-chat-action-cancelled">Đã hủy yêu cầu</div>
+                        <div className="ns-chat-action-cancelled">Đã bỏ qua gợi ý đăng ký</div>
                       ) : (
                         <>
                           {msg.actionError && (
@@ -383,7 +383,7 @@ export default function ChatWidget() {
                               disabled={msg.actionState === 'submitting'}
                               onClick={() => handleConfirmEnrollment(msg.id, msg.pendingAction)}
                             >
-                              {msg.actionState === 'submitting' ? 'Đang xử lý...' : 'Xác nhận đăng ký'}
+                              {msg.actionState === 'submitting' ? 'Đang xử lý...' : 'Đăng ký ngay'}
                             </button>
                             <button
                               type="button"
@@ -391,7 +391,7 @@ export default function ChatWidget() {
                               disabled={msg.actionState === 'submitting'}
                               onClick={() => handleCancelEnrollment(msg.id, msg.pendingAction)}
                             >
-                              Hủy
+                              Để sau
                             </button>
                           </div>
                         </>
